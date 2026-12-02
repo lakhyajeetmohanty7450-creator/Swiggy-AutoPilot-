@@ -10,6 +10,8 @@ import aiRoutes from './routes/aiRoutes.js';
 import confirmationRoutes from './routes/confirmationRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import orderHistoryRoutes from './routes/orderHistoryRoutes.js';
+import pushRoutes from './routes/pushRoutes.js';
+import automationRoutes from './routes/automationRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -45,6 +47,8 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/confirmations', confirmationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/orders', orderHistoryRoutes);
+app.use('/api/push', pushRoutes);
+app.use('/api/automation', automationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

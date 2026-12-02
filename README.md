@@ -172,6 +172,15 @@ http://localhost:5173
 
 ---
 
+## ⚙️ Backend Automation Engine & Web Push (Phase 8)
+
+- **Persistent Background Worker:** `backend/src/worker.js` (`npm run worker`) and `render.yaml` worker blueprint run `runAutomationCycle` on an `Asia/Kolkata` schedule without requiring the frontend to stay open.
+- **Database Migration:** Apply `supabase/migrations/007_automation_and_web_push.sql` for `lifecycle_stage`, `prepare_at`, `cart_snapshot`, `push_subscriptions`, and `automation_jobs`.
+- **Web Push (VAPID):** Generate keys via `npx web-push generate-vapid-keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` in `backend/.env` (never expose the private key in the frontend).
+- **Safety Rule:** No simulated order is ever executed without explicit user confirmation; missed confirmation windows expire automatically (`EXPIRED`).
+
+---
+
 ## 🎯 Project Vision
 
 Swiggy AutoPilot aims to make everyday food ordering less repetitive and more intelligent.

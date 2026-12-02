@@ -1,6 +1,6 @@
 import app from './app.js';
 import { env } from './config/env.js';
-import { startNotificationWorker } from './services/notificationService.js';
+import { startAutomationWorker } from './services/automationWorker.js';
 
 app.listen(env.port, () => {
   console.log(
@@ -9,6 +9,6 @@ app.listen(env.port, () => {
     })`
   );
   if (env.nodeEnv !== 'test') {
-    startNotificationWorker(30000);
+    startAutomationWorker(30000);
   }
 });

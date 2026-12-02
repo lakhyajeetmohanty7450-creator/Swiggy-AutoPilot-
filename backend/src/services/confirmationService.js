@@ -13,7 +13,7 @@ async function expireIfPastDeadline(occ, userId, now) {
   const expired = await scheduleStore.updateOccurrenceIfStatus(
     occ.id,
     ['pending_confirmation', 'unavailable'],
-    { status: 'expired' }
+    { status: 'expired', lifecycle_stage: 'EXPIRED' }
   );
   if (!expired) return false;
 
@@ -125,6 +125,7 @@ export async function confirmOccurrence(
 
       const updated = await scheduleStore.updateOccurrence(occ.id, {
         status: 'unavailable',
+        lifecycle_stage: 'UNAVAILABLE',
         alternative_food_item_id: alt ? alt.id : null,
         ai_explanation: alt
           ? `${food?.name || 'Selected item'} is unavailable. Suggested alternative: ${alt.name} from ${alt.restaurant_name} (₹${altPricing.total_payable} incl. fees). Explicit approval required.`
@@ -162,6 +163,7 @@ export async function confirmOccurrence(
       ['pending_confirmation'],
       {
         status: 'confirmed',
+        lifecycle_stage: 'SIMULATED_COMPLETED',
         confirmed_at: now.toISOString(),
         execution_error: null,
         total_amount: pricing.total_payable,
@@ -213,11 +215,33 @@ export async function skipOccurrence(userId, occurrenceId) {
     if (occ.status === 'confirmed') {
       throw new ValidationError('Cannot skip an already confirmed order', 409);
     }
+    if (occ.status === 'skipped') {
+      throw new ValidationError('Occurrence is already skipped (duplicate prevented)', 409);
+    }
+    if (occ.status === 'expired') {
+      throw new ValidationError('Confirmation window has expired. Cannot skip.', 400);
+    }
 
-    const skipped = await scheduleStore.updateOccurrence(occ.id, {
-      status: 'skipped',
-      execution_error: null,
-    });
+    const expired = await expireIfPastDeadline(occ, userId, new Date());
+    if (expired) {
+      throw new ValidationError('Confirmation window has expired. Cannot skip.', 400);
+    }
+
+    const skipped = await scheduleStore.updateOccurrenceIfStatus(
+      occ.id,
+      ['pending_confirmation', 'unavailable'],
+      {
+        status: 'skipped',
+        lifecycle_stage: 'SKIPPED',
+        execution_error: null,
+      }
+    );
+    if (!skipped) {
+      throw new ValidationError(
+        'Occurrence state changed concurrently before skip',
+        409
+      );
+    }
     const food = occ.food_item_id
       ? await scheduleStore.getFoodItemById(occ.food_item_id)
       : null;
@@ -298,6 +322,7 @@ export async function approveAlternative(
         food_item_id: altFood.id,
         alternative_food_item_id: null,
         status: 'confirmed',
+        lifecycle_stage: 'SIMULATED_COMPLETED',
         confirmed_at: now.toISOString(),
         execution_error: null,
         total_amount: pricing.total_payable,

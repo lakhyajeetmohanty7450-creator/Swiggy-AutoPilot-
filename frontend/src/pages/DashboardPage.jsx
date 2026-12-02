@@ -16,6 +16,7 @@ import { getFoodWithRestaurant, WEEKDAYS } from '../data/mockData.js';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateFeedback.jsx';
 import UpcomingMealHero from '../components/UpcomingMealHero.jsx';
 import WeeklyCalendar from '../components/WeeklyCalendar.jsx';
+import MonthlyCalendar from '../components/MonthlyCalendar.jsx';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -80,6 +81,9 @@ export default function DashboardPage() {
         confirmations={confirmations}
         onSelectWeekdayForCreate={(wd) => navigate(`/create-schedule?weekday=${wd}`)}
       />
+
+      {/* Monthly Meal Planning Calendar */}
+      <MonthlyCalendar schedules={schedules} confirmations={confirmations} />
 
       {/* Existing Active Schedules List */}
       <section className="space-y-3.5">

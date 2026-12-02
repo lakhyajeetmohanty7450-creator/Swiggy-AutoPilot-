@@ -125,6 +125,7 @@ export function computeScheduleTimeline(dateStr, preferredTime, timeZone = 'Asia
 
   return {
     preferred_delivery_at: new Date(guessMs).toISOString(),
+    prepare_at: new Date(guessMs - 60 * 60 * 1000).toISOString(),
     notify_at: new Date(guessMs - 30 * 60 * 1000).toISOString(),
     order_processing_at: new Date(guessMs - 10 * 60 * 1000).toISOString(),
     confirmation_deadline: new Date(guessMs - 10 * 60 * 1000).toISOString(),

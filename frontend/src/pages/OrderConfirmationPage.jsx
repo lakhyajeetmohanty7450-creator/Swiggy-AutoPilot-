@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   BellRing,
@@ -14,6 +14,8 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StateFeedbac
 
 export default function OrderConfirmationPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const highlightedOccurrenceId = searchParams.get('occurrenceId') || '';
   const {
     confirmations,
     confirmationsLoading,
@@ -27,9 +29,24 @@ export default function OrderConfirmationPage() {
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
 
-  const actionable = confirmations.filter(
-    (c) => c.status === 'pending_confirmation' || c.status === 'unavailable'
-  );
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const onSwMessage = (event) => {
+      if (event.data?.type === 'SW_OCCURRENCE_UPDATED') {
+        refreshConfirmations();
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+  }, [refreshConfirmations]);
+
+  const actionable = confirmations
+    .filter((c) => c.status === 'pending_confirmation' || c.status === 'unavailable')
+    .sort((a, b) => {
+      if (a.id === highlightedOccurrenceId) return -1;
+      if (b.id === highlightedOccurrenceId) return 1;
+      return 0;
+    });
   const resolved = confirmations.filter((c) =>
     ['confirmed', 'skipped', 'expired'].includes(c.status)
   );

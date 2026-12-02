@@ -185,5 +185,7 @@ export function createInitialDemoState() {
     scheduled_orders: [],
     notifications: [],
     order_history: [],
+    push_subscriptions: [],
+    automation_jobs: [],
   };
 }

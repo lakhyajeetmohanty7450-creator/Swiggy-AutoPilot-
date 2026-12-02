@@ -26,6 +26,7 @@ export default function CreateSchedulePage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const preselectedWeekdayParam = searchParams.get('weekday');
+  const preselectedDateParam = searchParams.get('date');
 
   const {
     schedules,
@@ -136,6 +137,11 @@ export default function CreateSchedulePage() {
           Choose lunch or dinner, pick your weekdays, configure timezone, and select Fixed Food or
           AI Food mode.
         </p>
+        {!editingSchedule && preselectedDateParam && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#fff1ed] px-3 py-1 text-[11px] font-bold text-[#e65330]">
+            Planning for selected date: {preselectedDateParam}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

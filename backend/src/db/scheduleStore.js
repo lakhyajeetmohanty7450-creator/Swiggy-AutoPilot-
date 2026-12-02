@@ -500,6 +500,11 @@ export const scheduleStore = {
       is_simulated: true,
       total_amount: Number(payload.total_amount || 0),
       ai_explanation: payload.ai_explanation ?? null,
+      lifecycle_stage: payload.lifecycle_stage || 'OCCURRENCE_GENERATED',
+      prepare_at: payload.prepare_at ?? null,
+      cart_snapshot: payload.cart_snapshot ?? null,
+      execution_attempts: Number(payload.execution_attempts || 0),
+      last_attempt_at: payload.last_attempt_at ?? null,
       created_at: new Date().toISOString(),
     };
 
@@ -962,6 +967,265 @@ export const scheduleStore = {
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return data || [];
+  },
+
+  async listAllActiveSchedules() {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      const state = ensureDemoState();
+      return state.schedules
+        .filter((s) => Boolean(s.active))
+        .map((s) => ({
+          ...s,
+          preferred_time: normalizeTimeOutput(s.preferred_time),
+          weekdays: state.schedule_days
+            .filter((d) => d.schedule_id === s.id)
+            .map((d) => d.weekday)
+            .sort((a, b) => a - b),
+        }));
+    }
+
+    const { data, error } = await supabase
+      .from('schedules')
+      .select('*, schedule_days(weekday)')
+      .eq('active', true);
+    if (error) throw new Error(error.message);
+    return (data || []).map((s) => ({
+      ...s,
+      preferred_time: normalizeTimeOutput(s.preferred_time),
+      weekdays: (s.schedule_days || []).map((d) => d.weekday).sort((a, b) => a - b),
+    }));
+  },
+
+  async listAllPendingOrConfirmedOccurrences() {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      const state = ensureDemoState();
+      const schedMap = new Map(state.schedules.map((s) => [s.id, s]));
+      return state.scheduled_orders
+        .filter((o) =>
+          ['pending_confirmation', 'confirmed', 'unavailable', 'execution_failed'].includes(o.status)
+        )
+        .map((o) => {
+          const sched = schedMap.get(o.schedule_id);
+          return {
+            ...o,
+            user_id: sched?.user_id || null,
+            schedule: sched || null,
+          };
+        })
+        .filter((o) => Boolean(o.user_id));
+    }
+
+    const { data, error } = await supabase
+      .from('scheduled_orders')
+      .select('*, schedules!inner(id, user_id, title, meal_type, preferred_time, selection_mode, fixed_food_item_id, payment_method, active, timezone)')
+      .in('status', ['pending_confirmation', 'confirmed', 'unavailable', 'execution_failed']);
+    if (error) throw new Error(error.message);
+    return (data || []).map((o) => ({
+      ...o,
+      user_id: o.schedules?.user_id || null,
+      schedule: o.schedules || null,
+    }));
+  },
+
+  async savePushSubscription(userId, sub, { dbClient } = {}) {
+    const supabase = dbClient || getSupabaseClient();
+    const record = {
+      id: crypto.randomUUID(),
+      user_id: userId,
+      endpoint: sub.endpoint,
+      p256dh: sub.keys?.p256dh || sub.p256dh || '',
+      auth: sub.keys?.auth || sub.auth || '',
+      user_agent: sub.user_agent || null,
+      active: true,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    if (!supabase) {
+      const state = ensureDemoState();
+      if (!Array.isArray(state.push_subscriptions)) state.push_subscriptions = [];
+      const idx = state.push_subscriptions.findIndex(
+        (p) => p.user_id === userId && p.endpoint === record.endpoint
+      );
+      if (idx >= 0) {
+        state.push_subscriptions[idx] = {
+          ...state.push_subscriptions[idx],
+          p256dh: record.p256dh,
+          auth: record.auth,
+          user_agent: record.user_agent,
+          active: true,
+          is_active: true,
+          updated_at: record.updated_at,
+        };
+        persistDemoState();
+        return state.push_subscriptions[idx];
+      }
+      state.push_subscriptions.push(record);
+      persistDemoState();
+      return record;
+    }
+
+    const { data, error } = await supabase
+      .from('push_subscriptions')
+      .upsert(record, { onConflict: 'user_id,endpoint' })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
+  async deactivatePushSubscription(userId, endpoint, { dbClient } = {}) {
+    const supabase = dbClient || getSupabaseClient();
+    if (!supabase) {
+      const state = ensureDemoState();
+      if (!Array.isArray(state.push_subscriptions)) return null;
+      const idx = state.push_subscriptions.findIndex(
+        (p) => p.user_id === userId && p.endpoint === endpoint
+      );
+      if (idx < 0) return null;
+      state.push_subscriptions[idx].active = false;
+      state.push_subscriptions[idx].is_active = false;
+      state.push_subscriptions[idx].updated_at = new Date().toISOString();
+      persistDemoState();
+      return state.push_subscriptions[idx];
+    }
+
+    const { data, error } = await supabase
+      .from('push_subscriptions')
+      .update({ active: false, is_active: false, updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('endpoint', endpoint)
+      .select()
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data || null;
+  },
+
+  async listUserPushSubscriptions(userId, { activeOnly = true, dbClient } = {}) {
+    const supabase = dbClient || getSupabaseClient();
+    if (!supabase) {
+      const state = ensureDemoState();
+      if (!Array.isArray(state.push_subscriptions)) state.push_subscriptions = [];
+      return state.push_subscriptions.filter(
+        (p) => p.user_id === userId && (!activeOnly || p.is_active)
+      );
+    }
+
+    let query = supabase
+      .from('push_subscriptions')
+      .select('*')
+      .eq('user_id', userId);
+    if (activeOnly) query = query.eq('is_active', true);
+    const { data, error } = await query.order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return data || [];
+  },
+
+  async upsertAutomationJobIdempotent(job) {
+    const supabase = getSupabaseClient();
+    const record = {
+      id: crypto.randomUUID(),
+      user_id: job.user_id,
+      schedule_id: job.schedule_id ?? null,
+      scheduled_order_id: job.scheduled_order_id ?? null,
+      job_type: job.job_type,
+      idempotency_key: job.idempotency_key,
+      status: job.status || 'completed',
+      attempts: Number(job.attempts || 1),
+      max_attempts: Number(job.max_attempts || 3),
+      next_retry_at: job.next_retry_at ?? null,
+      last_error: job.last_error ?? null,
+      payload: job.payload ?? {},
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    if (!supabase) {
+      const state = ensureDemoState();
+      if (!Array.isArray(state.automation_jobs)) state.automation_jobs = [];
+      const existing = state.automation_jobs.find(
+        (j) => j.idempotency_key === record.idempotency_key
+      );
+      if (existing) return { created: false, job: existing };
+      state.automation_jobs.unshift(record);
+      if (state.automation_jobs.length > 500) {
+        state.automation_jobs = state.automation_jobs.slice(0, 500);
+      }
+      persistDemoState();
+      return { created: true, job: record };
+    }
+
+    const { data: existing } = await supabase
+      .from('automation_jobs')
+      .select('*')
+      .eq('idempotency_key', record.idempotency_key)
+      .maybeSingle();
+    if (existing) return { created: false, job: existing };
+
+    const { data, error } = await supabase
+      .from('automation_jobs')
+      .insert(record)
+      .select()
+      .single();
+    if (error) {
+      if (error.code === '23505') {
+        const { data: dupe } = await supabase
+          .from('automation_jobs')
+          .select('*')
+          .eq('idempotency_key', record.idempotency_key)
+          .maybeSingle();
+        return { created: false, job: dupe };
+      }
+      throw new Error(error.message);
+    }
+    return { created: true, job: data };
+  },
+
+  async updateAutomationJob(id, patch) {
+    const supabase = getSupabaseClient();
+    const fullPatch = { ...patch, updated_at: new Date().toISOString() };
+    if (!supabase) {
+      const state = ensureDemoState();
+      if (!Array.isArray(state.automation_jobs)) return null;
+      const idx = state.automation_jobs.findIndex((j) => j.id === id);
+      if (idx < 0) return null;
+      state.automation_jobs[idx] = { ...state.automation_jobs[idx], ...fullPatch };
+      persistDemoState();
+      return state.automation_jobs[idx];
+    }
+
+    const { data, error } = await supabase
+      .from('automation_jobs')
+      .update(fullPatch)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
+  async listUserAutomationJobs(userId, { limit = 30, dbClient } = {}) {
+    const supabase = dbClient || getSupabaseClient();
+    if (!supabase) {
+      const state = ensureDemoState();
+      if (!Array.isArray(state.automation_jobs)) state.automation_jobs = [];
+      return state.automation_jobs
+        .filter((j) => j.user_id === userId)
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, limit);
+    }
+
+    const { data, error } = await supabase
+      .from('automation_jobs')
+      .select('*')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(limit);
     if (error) throw new Error(error.message);
     return data || [];
   },

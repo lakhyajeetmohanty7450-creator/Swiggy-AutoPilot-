@@ -344,10 +344,12 @@ export async function generateOccurrencesForSchedule(
       food_item_id: foodItemId,
       confirmation_deadline: timeline.confirmation_deadline,
       preferred_delivery_at: timeline.preferred_delivery_at,
+      prepare_at: timeline.prepare_at,
       order_processing_at: timeline.order_processing_at,
       payment_method: schedule.payment_method || 'upi',
       total_amount: totalAmount,
       ai_explanation: aiExplanation,
+      lifecycle_stage: foodItemId ? 'RECOMMENDATION_READY' : 'OCCURRENCE_GENERATED',
     });
 
     if (created && occurrence) {

@@ -82,4 +82,57 @@ export function formatReadableDate(dateStr) {
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
+export function getYearMonthFromDateStr(dateStr) {
+  const [year, month] = dateStr.split('-').map(Number);
+  return { year, month };
+}
+
+export function addMonthsToYearMonth(year, month, delta) {
+  const dt = new Date(Date.UTC(year, month - 1 + delta, 1));
+  return {
+    year: dt.getUTCFullYear(),
+    month: dt.getUTCMonth() + 1,
+  };
+}
+
+export function formatMonthYearLabel(year, month) {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+export function toDateStrUTC(dt) {
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Generates a complete Sunday–Saturday calendar grid for (year, month).
+ * Includes leading/trailing days from adjacent months marked with isCurrentMonth=false.
+ */
+export function getMonthCalendarCells(year, month) {
+  const firstOfMonth = new Date(Date.UTC(year, month - 1, 1));
+  const startWeekday = firstOfMonth.getUTCDay(); // 0=Sun..6=Sat
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+
+  const cells = [];
+  for (let i = 0; i < totalCells; i++) {
+    const dayOffset = i - startWeekday;
+    const dt = new Date(Date.UTC(year, month - 1, 1 + dayOffset));
+    const dateStr = toDateStrUTC(dt);
+    cells.push({
+      dateStr,
+      dayNumber: dt.getUTCDate(),
+      weekday: dt.getUTCDay(),
+      isCurrentMonth: dt.getUTCFullYear() === year && dt.getUTCMonth() + 1 === month,
+    });
+  }
+  return cells;
+}
+
 export { WEEKDAY_MAP };

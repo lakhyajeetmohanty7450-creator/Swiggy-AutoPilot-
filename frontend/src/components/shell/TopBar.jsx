@@ -25,9 +25,7 @@ export default function TopBar({
 
       <div className="flex items-center gap-3">
         <DeliveryLocation onClick={onLocationClick} />
-        <div className="hidden min-[761px]:block">
-          <NotificationButton unreadCount={pendingConfirmationsCount} />
-        </div>
+        <NotificationButton unreadCount={pendingConfirmationsCount} />
       </div>
     </header>
   );
