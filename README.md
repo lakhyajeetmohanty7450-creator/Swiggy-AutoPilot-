@@ -4,12 +4,6 @@
 
 An AI-powered scheduled food ordering experience designed for India's college students, hostel residents, PG communities and busy professionals.
 
-
-
-
-\
-
-
 ---
 
 ## 📸 Product Showcase
@@ -18,25 +12,25 @@ An AI-powered scheduled food ordering experience designed for India's college st
 
 See upcoming meals, scheduled orders, confirmation status and weekly progress in one place.
 
-
+![Swiggy Scheduled Meals Dashboard](docs/screenshots/dashboard.png)
 
 ### 2. Create Your Meal Schedule
 
 Choose weekdays, lunch or dinner, preferred delivery time, Fixed Food or AI Food, and payment preference.
 
-
+![Create Meal Schedule](docs/screenshots/create-schedule.png)
 
 ### 3. Monthly Meal Calendar
 
 Visualize your planned meals, active schedules and upcoming confirmations through a monthly calendar.
 
-
+![Monthly Meal Calendar](docs/screenshots/monthly-calendar.png)
 
 ### 4. Smart Notifications & Confirmations
 
 Receive meal reminders and retain control through Confirm and Skip actions.
 
-
+![Meal Confirmation Notifications](docs/screenshots/notifications.png)
 
 ---
 
@@ -56,7 +50,6 @@ What if users could plan their meals once and let an intelligent system handle p
 **Swiggy Scheduled Meals** introduces proactive meal planning into the food ordering experience.
 
 Users can:
-
 - Create recurring meal schedules.
 - Select specific weekdays and meal times.
 - Choose Fixed Food or AI Pick.
@@ -69,7 +62,6 @@ The system prepares the cart automatically, but users retain control over every 
 ## ✨ Core Features
 
 ### 📅 Smart Meal Scheduling
-
 - Recurring weekday schedules.
 - Lunch and dinner planning.
 - Custom delivery times and time zones.
@@ -77,7 +69,6 @@ The system prepares the cart automatically, but users retain control over every 
 - Weekly and monthly calendar views.
 
 ### 🤖 AI-Powered Meal Recommendations
-
 - Personalized meal suggestions.
 - Budget-aware recommendations.
 - Veg and Non-Veg preferences.
@@ -87,7 +78,6 @@ The system prepares the cart automatically, but users retain control over every 
 - Deterministic fallback when AI is unavailable.
 
 ### 💰 Flexible Budget Management
-
 - Customizable daily food budget.
 - Budget presets.
 - Item price, delivery fee and platform fee calculation.
@@ -100,7 +90,6 @@ The system prepares the cart automatically, but users retain control over every 
 **AI Pick:** Let AI recommend meals based on budget and preferences.
 
 ### ⚙️ Automation Engine
-
 - Automatic occurrence generation.
 - Scheduled cart preparation.
 - Notification scheduling.
@@ -110,7 +99,6 @@ The system prepares the cart automatically, but users retain control over every 
 - Duplicate execution protection.
 
 ### 🔔 Smart Notifications
-
 - In-app notification centre.
 - Browser Web Push.
 - Pending confirmation alerts.
@@ -118,15 +106,12 @@ The system prepares the cart automatically, but users retain control over every 
 - Confirm and Skip actions.
 
 ### 📊 Dashboard & Order History
-
 - Weekly overview.
 - Monthly calendar.
 - Active meal plans.
 - Upcoming meals.
 - Confirmation status.
 - Order history.
-
----
 
 ## 🔄 How It Works
 
@@ -151,17 +136,15 @@ flowchart TD
 
 ## 🛠️ Technology Stack
 
-| Layer                | Technology          |
-| -------------------- | ------------------- |
-| Frontend             | React.js            |
-| Build Tool           | Vite                |
-| Backend              | Node.js, Express.js |
+| Layer | Technology |
+|---|---|
+| Frontend | React.js, Vite |
+| Backend | Node.js, Express.js |
 | Database Integration | Supabase PostgreSQL |
-| AI                   | Google Gemini       |
-| Automation           | Node.js Worker      |
-| Notifications        | Web Push API, VAPID |
-| Frontend Deployment  | Vercel              |
-| Backend Deployment   | Render              |
+| AI | Google Gemini |
+| Automation | Node.js Worker |
+| Notifications | Web Push API, VAPID |
+| Hosting Plan | Vercel + Render |
 
 ## 🧪 Testing & Verification
 
@@ -205,7 +188,6 @@ This is a functional hackathon prototype. Order execution is simulated. Real Swi
 ## 🚀 Getting Started
 
 ### Prerequisites
-
 - Node.js
 - npm
 - Git
@@ -259,4 +241,8 @@ Our idea: Make food ordering proactive through AI-powered meal selection, recurr
 
 ---
 
-\<p align="center">   \<b>Plan once. Confirm daily.\</b>   \<br/>   Making everyday food ordering smarter. \</p>
+<p align="center">
+  <b>Plan once. Confirm daily.</b>
+  <br/>
+  Making everyday food ordering smarter.
+</p>
