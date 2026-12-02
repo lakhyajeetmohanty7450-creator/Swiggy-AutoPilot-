@@ -32,7 +32,13 @@ router.put('/', async (req, res, next) => {
       throw new ValidationError("dietary_type must be 'veg', 'non_veg', or 'any'");
     }
     const budgetNum = Number(daily_budget);
-    if (!Number.isFinite(budgetNum) || budgetNum < 50) {
+    if (
+      daily_budget === '' ||
+      daily_budget === null ||
+      typeof daily_budget === 'boolean' ||
+      !Number.isFinite(budgetNum) ||
+      budgetNum < 50
+    ) {
       throw new ValidationError('daily_budget must be a number of at least 50');
     }
     if (meal_type !== undefined && !['lunch', 'dinner'].includes(meal_type)) {

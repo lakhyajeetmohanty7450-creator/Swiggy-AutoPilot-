@@ -227,3 +227,59 @@ test('E2E Error handling: invalid input, no eligible meals, unavailable item, an
   }).then((r) => r.json());
   assert.equal(approveRes.status, 'confirmed');
 });
+
+test('Customizable AI Food Budget: supports presets, custom values up to ₹10,000, rejects invalid inputs, and enforces total_payable', async () => {
+  resetDemoState(true);
+  const authHeaders = await getDemoAuthHeaders();
+
+  const validBudgets = [100, 300, 375, 500, 1000, 1250, 2000, 10000];
+  for (const budget of validBudgets) {
+    const saveRes = await fetch(`${baseUrl}/preferences`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        daily_budget: budget,
+        dietary_type: 'any',
+        preferred_cuisines: ['North Indian', 'South Indian'],
+        variety_preference: 'balanced',
+      }),
+    });
+    assert.equal(saveRes.status, 200, `Budget ₹${budget} should save cleanly`);
+    const saved = await saveRes.json();
+    assert.equal(saved.preferences.daily_budget, budget);
+
+    const recRes = await fetch(`${baseUrl}/ai/recommend`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ meal_type: 'lunch', daily_budget: budget }),
+    });
+    assert.equal(recRes.status, 200);
+    const rec = await recRes.json();
+    if (rec.recommended) {
+      assert.ok(
+        rec.pricing.total_payable <= budget,
+        `total_payable ₹${rec.pricing.total_payable} must not exceed ₹${budget}`
+      );
+    }
+  }
+
+  const invalidBudgets = ['', null, 0, 49, -100, 'abc'];
+  for (const bad of invalidBudgets) {
+    const badPref = await fetch(`${baseUrl}/preferences`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        daily_budget: bad,
+        dietary_type: 'veg',
+      }),
+    });
+    assert.equal(badPref.status, 400, `Invalid preference budget ${JSON.stringify(bad)} must return 400`);
+
+    const badRec = await fetch(`${baseUrl}/ai/recommend`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ meal_type: 'lunch', daily_budget: bad }),
+    });
+    assert.equal(badRec.status, 400, `Invalid AI recommend budget ${JSON.stringify(bad)} must return 400`);
+  }
+});

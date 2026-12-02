@@ -22,6 +22,19 @@ router.post('/recommend', async (req, res, next) => {
       throw new ValidationError("meal_type must be 'lunch' or 'dinner'");
     }
 
+    if (body.daily_budget !== undefined) {
+      const reqBudget = Number(body.daily_budget);
+      if (
+        body.daily_budget === '' ||
+        body.daily_budget === null ||
+        typeof body.daily_budget === 'boolean' ||
+        !Number.isFinite(reqBudget) ||
+        reqBudget < 50
+      ) {
+        throw new ValidationError('daily_budget must be a number of at least 50');
+      }
+    }
+
     const preferences = {
       ...storedPrefs,
       daily_budget:

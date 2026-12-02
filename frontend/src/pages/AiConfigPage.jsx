@@ -56,10 +56,15 @@ export default function AiConfigPage() {
   async function handleSave(e) {
     e.preventDefault();
     setSaveError('');
+    const parsedBudget = Number(dailyBudget);
+    if (!Number.isFinite(parsedBudget) || parsedBudget < 50) {
+      setSaveError('Daily total budget must be at least ₹50.');
+      return;
+    }
     setSaving(true);
     try {
       await updateAiPreferences({
-        dailyBudget: Number(dailyBudget),
+        dailyBudget: parsedBudget,
         dietaryType,
         preferredCuisines,
         dislikedItems,
@@ -74,11 +79,16 @@ export default function AiConfigPage() {
   }
 
   async function handleFetchRecommendation() {
-    setRecLoading(true);
     setRecError('');
+    const parsedBudget = Number(dailyBudget);
+    if (!Number.isFinite(parsedBudget) || parsedBudget < 50) {
+      setRecError('Daily total budget must be at least ₹50.');
+      return;
+    }
+    setRecLoading(true);
     try {
       const res = await requestAiRecommendationApi({
-        daily_budget: Number(dailyBudget),
+        daily_budget: parsedBudget,
         dietary_type: dietaryType,
         preferred_cuisines: preferredCuisines,
         disliked_items: dislikedItems,
@@ -122,38 +132,68 @@ export default function AiConfigPage() {
 
           {/* Daily Budget */}
           <div>
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="budget-slider"
                 className="text-xs font-bold uppercase tracking-wide text-[#686B78]"
               >
                 Daily Total Budget (incl. fees)
               </label>
-              <span className="text-lg font-extrabold text-[#FC8019]">₹{dailyBudget}</span>
+              <span className="text-lg font-extrabold text-[#FC8019]">
+                ₹{Number.isFinite(Number(dailyBudget)) && Number(dailyBudget) > 0
+                  ? Number(dailyBudget).toLocaleString('en-IN')
+                  : 0}
+              </span>
             </div>
-            <input
-              id="budget-slider"
-              type="range"
-              min={60}
-              max={300}
-              step={5}
-              value={dailyBudget}
-              onChange={(e) => setDailyBudget(Number(e.target.value))}
-              className="w-full accent-[#FC8019]"
-            />
-            <div className="mt-2 flex flex-wrap gap-2">
-              {[120, 150, 200, 250].map((preset) => (
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <input
+                id="budget-slider"
+                type="range"
+                min={50}
+                max={Math.max(10000, Number(dailyBudget) || 10000)}
+                step={10}
+                value={Math.max(50, Number(dailyBudget) || 50)}
+                onChange={(e) => setDailyBudget(Number(e.target.value))}
+                className="w-full flex-1 accent-[#FC8019]"
+              />
+              <div className="flex items-center rounded-xl border border-gray-300 bg-white px-3 py-1.5 focus-within:border-[#FC8019] focus-within:ring-2 focus-within:ring-[#FC8019]/20 sm:w-36">
+                <span className="mr-1 text-sm font-bold text-[#686B78]">₹</span>
+                <input
+                  id="budget-input"
+                  aria-label="Custom daily budget in INR"
+                  type="number"
+                  min={50}
+                  step={1}
+                  value={dailyBudget}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setDailyBudget(raw === '' ? '' : Number(raw));
+                  }}
+                  className="w-full bg-transparent text-sm font-bold text-[#1C1C1C] outline-none"
+                />
+              </div>
+            </div>
+
+            {(!Number.isFinite(Number(dailyBudget)) || Number(dailyBudget) < 50) && (
+              <p className="mt-1.5 text-xs font-medium text-red-600">
+                Enter a valid budget of at least ₹50.
+              </p>
+            )}
+
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {[100, 150, 200, 300, 500, 1000, 2000].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setDailyBudget(preset)}
                   className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                    dailyBudget === preset
+                    Number(dailyBudget) === preset
                       ? 'bg-[#FC8019] text-white'
                       : 'bg-gray-100 text-[#686B78] hover:bg-gray-200'
                   }`}
                 >
-                  ₹{preset}
+                  ₹{preset.toLocaleString('en-IN')}
                 </button>
               ))}
             </div>
